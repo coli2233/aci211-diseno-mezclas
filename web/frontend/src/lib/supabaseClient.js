@@ -78,7 +78,7 @@ export async function listarDisenos() {
 
   const { data, error } = await supabase
     .from("disenos")
-    .select("id, descripcion, fc, datos_entrada, dosificacion, informe_nombre, creado_en")
+    .select("id, descripcion, fc, datos_entrada, dosificacion, informe_nombre, salida, creado_en")
     .order("creado_en", { ascending: false })
     .limit(50);
 

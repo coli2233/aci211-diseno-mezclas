@@ -177,6 +177,8 @@ function GraficoDosis({ D }) {
 export default function App() {
   const [datos, setDatos] = useState(DEFAULTS);
   const [resultado, setResultado] = useState(null);
+  /* Última salida de consola (del cálculo actual o del último diseño cargado) */
+  const [ultimaSalida, setUltimaSalida] = useState(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(null);
   const [verConsola, setVerConsola] = useState(false);
@@ -282,6 +284,7 @@ export default function App() {
   /* Cargamos un diseño guardado de vuelta en el formulario */
   function cargarDiseno(d) {
     if (d.datos_entrada) setDatos(d.datos_entrada);
+    if (d.salida) setUltimaSalida(d.salida);
     setVerMisDisenos(false);
   }
 
@@ -315,7 +318,10 @@ export default function App() {
     try {
       const j = await disenar(datos);
       if (!j.ok) setError(j.detalle || "El script no devolvió resultados.");
-      else setResultado(j);
+      else {
+        setResultado(j);
+        if (j.salida) setUltimaSalida(j.salida);
+      }
     } catch (e) {
       if (e && e.status === 422) {
         setError("Datos inválidos: " + (e.message || "revisa los campos del formulario."));
@@ -675,6 +681,18 @@ export default function App() {
                 )}
               </Seccion>
             </div>
+          )}
+
+          {/* Consola del último diseño (aunque no haya cálculo nuevo) */}
+          {ultimaSalida && !resultado && (
+            <Seccion titulo="Salida de consola (último diseño)" chip={<Chip>sin alterar</Chip>}>
+              <div className="terminal">
+                <div className="terminal-barra">
+                  Consola del programa
+                </div>
+                <pre>{ultimaSalida}</pre>
+              </div>
+            </Seccion>
           )}
         </div>
       </main>
