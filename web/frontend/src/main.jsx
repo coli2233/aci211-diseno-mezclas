@@ -7,3 +7,11 @@ import App from "./App.jsx";
 import "./styles.css";
 
 createRoot(document.getElementById("root")).render(<App />);
+
+/* Instalamos el service worker solo en producción: guarda la interfaz
+   en caché para abrirla en obra sin conexión. Nunca toca la API. */
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}

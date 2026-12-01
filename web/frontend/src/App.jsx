@@ -8,6 +8,8 @@
    ============================================================ */
 import React, { useEffect, useState } from "react";
 import { disenar } from "./lib/api";
+import { Plantillas, Herramientas } from "./components/Herramientas";
+import { decodificarCompartir } from "./lib/herramientas";
 import {
   supabase,
   supabaseConfigurado,
@@ -182,6 +184,8 @@ export default function App() {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(null);
   const [verConsola, setVerConsola] = useState(false);
+  /* Diseño abierto desde un enlace compartido (?c=...) */
+  const [compartido, setCompartido] = useState(null);
 
   /* ---------- Supabase: cuenta e historial "Mis diseños" ---------- */
   const [sesion, setSesion] = useState(null);
@@ -213,6 +217,13 @@ export default function App() {
     const base = import.meta.env.VITE_API_URL;
     if (!base) return; // en Vercel serverless no hace falta calentar
     fetch(base + "/api/health").catch(() => {});
+  }, []);
+
+  /* Si alguien abre un enlace compartido, mostramos su diseño en
+     solo lectura, sin tocar el formulario ni pedir cuenta */
+  useEffect(() => {
+    const codigo = new URLSearchParams(window.location.search).get("c");
+    if (codigo) setCompartido(decodificarCompartir(codigo));
   }, []);
 
   function abrirCuenta() {
@@ -428,6 +439,8 @@ export default function App() {
       <main id="formulario" className="layout">
         {/* formulario */}
         <div>
+          <Plantillas datos={datos} setDatos={setDatos} />
+
           <Grupo num="01" titulo="Datos de diseño" referencia="PASOS 1–2">
             <Texto etiqueta="Descripción del elemento" valor={datos.descripcion}
               onChange={directo("descripcion")} ancho
@@ -680,6 +693,13 @@ export default function App() {
                   </div>
                 )}
               </Seccion>
+
+              <Herramientas
+                datos={datos}
+                resultado={resultado}
+                misDisenos={misDisenos}
+                abrirMisDisenos={abrirMisDisenos}
+              />
             </div>
           )}
 
@@ -696,6 +716,35 @@ export default function App() {
           )}
         </div>
       </main>
+
+      {/* -------- diseño compartido por enlace (solo lectura) -------- */}
+      {compartido && (
+        <div className="modal-fondo" onClick={() => setCompartido(null)}>
+          <div className="modal modal-ancho" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-cab">
+              <h3>Diseño compartido · solo lectura</h3>
+              <button className="modal-x" onClick={() => setCompartido(null)}>×</button>
+            </div>
+            <p className="modal-sub">
+              {compartido.entrada?.["Descripcion"] || "Diseño ACI 211"} ·
+              {" "}f'c {compartido.entrada?.["Resistencia f'c (kg/cm2)"] || "—"} kg/cm²
+            </p>
+            <table className="tabla">
+              <tbody>
+                {Object.entries(compartido.dosificacion || {}).slice(0, 9).map(([k, v]) => (
+                  <tr key={k}><td className="nombre">{k}</td><td className="dato">{v}</td></tr>
+                ))}
+              </tbody>
+            </table>
+            <button className="boton modal-boton" onClick={() => {
+              if (compartido.datos) setDatos(compartido.datos);
+              setCompartido(null);
+            }}>
+              Cargar datos en el formulario
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* -------- modal de cuenta (Supabase Auth) -------- */}
       {cuentaAbierta && (
