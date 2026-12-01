@@ -1,11 +1,26 @@
 /* Service worker (Equipo 6): guarda la interfaz en caché para que la
    web abra sin internet. Nunca intercepta las llamadas a la API: los
    cálculos siempre van al servidor. */
-const CACHE = "aci211-shell-v1";
+const CACHE = "aci211-shell-v2";
 const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}));
+  event.waitUntil(
+    (async () => {
+      const c = await caches.open(CACHE);
+      await c.addAll(SHELL);
+      /* Guardamos también el JS y el CSS del despliegue actual: sus
+         nombres tienen hash y aún no pasaron por el service worker
+         cuando el navegador terminó de cargar la primera visita. */
+      try {
+        const res = await fetch("/index.html");
+        const html = await res.text();
+        const archivos = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)]
+          .map((m) => m[1]);
+        if (archivos.length) await c.addAll(archivos);
+      } catch { /* sin red, queda solo la carcasa */ }
+    })().catch(() => {})
+  );
   self.skipWaiting();
 });
 
